@@ -98,6 +98,14 @@ code { background: rgba(255,255,255,.08); padding: .1em .35em; border-radius: 4p
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .form-actions { display: flex; gap: 10px; align-items: center; }
 .hint { min-height: 18px; margin: 0; font-size: 13px; color: #fca5a5; }
+/* 配方发布结果提示：失败红框 + 同版号重试琥珀提示 + 成功绿字 */
+#publish-error:not(:empty) {
+  min-height: 0; padding: 10px 12px; border-radius: 9px;
+  background: var(--fail-bg); border: 1px solid rgba(239, 68, 68, .45);
+  color: #fecaca; line-height: 1.5;
+}
+#publish-retry { color: #fcd34d; }
+#publish-ok { color: #86efac; }
 .quick-samples { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); color: var(--text-dim); font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .chip {
   background: var(--card-2); color: var(--text); border: 1px solid var(--line);

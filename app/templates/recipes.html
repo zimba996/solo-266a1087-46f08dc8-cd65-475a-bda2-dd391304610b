@@ -4,8 +4,10 @@
 <section class="page-head">
   <h2>多版 JSON 配方与发布</h2>
   <p>配方保存在 <code>data/recipes.json</code>，每个版本保留<strong>发布时刻</strong>与<strong>生效时刻</strong>。
-     发布新版本后进程内立即生效（无需重启、不依赖文件事件通知）；旧版本永久保留，
-     复核按每条历史记录的判定时刻选择当时生效的版号。</p>
+     发布采用“先原子写盘、写盘成功后才切换现行版”的提交协议：<strong>写盘成功即生效</strong>（无需重启、不依赖文件事件通知）；
+     写盘尚未返回时，网页录入与收件目录的测量仍按<strong>上一个已成功发布的版本</strong>判定；
+     写盘失败时本提交不改变现行版与版本列表，页面提示失败，故障解除后可用<strong>同一版号</strong>在原进程重试。
+     旧版本永久保留，复核按每条历史记录的判定时刻选择当时生效的版号。</p>
 </section>
 
 <div class="grid-two">
@@ -35,7 +37,8 @@
       <div class="form-actions">
         <button type="submit" class="btn btn-primary" id="publish-btn">发布并立即生效</button>
       </div>
-      <p class="hint" id="publish-error" role="alert"></p>
+      <p class="hint" id="publish-error" role="alert" aria-live="assertive"></p>
+      <p class="hint retry-hint hidden" id="publish-retry"></p>
       <p class="hint success-text hidden" id="publish-ok"></p>
     </form>
   </div>
@@ -86,7 +89,11 @@ document.getElementById('publish-form').addEventListener('submit', async (ev) =>
   ev.preventDefault();
   const errEl = document.getElementById('publish-error');
   const okEl = document.getElementById('publish-ok');
-  errEl.textContent = ''; okEl.classList.add('hidden');
+  const retryEl = document.getElementById('publish-retry');
+  errEl.textContent = '';
+  retryEl.textContent = '';
+  retryEl.classList.add('hidden');
+  okEl.classList.add('hidden');
   const eff = document.getElementById('p-effective').value;
   const payload = {
     version: document.getElementById('p-version').value.trim(),
@@ -97,15 +104,22 @@ document.getElementById('publish-form').addEventListener('submit', async (ev) =>
     note: document.getElementById('p-note').value
   };
   const btn = document.getElementById('publish-btn');
-  btn.disabled = true; btn.textContent = '发布中…';
+  btn.disabled = true; btn.textContent = '发布中（正在写盘…）';
   try {
     const data = await api('/api/recipes/publish', { method: 'POST', body: JSON.stringify(payload) });
-    okEl.textContent = `已发布 ${data.published.version}，并自 ${data.published.effective_at} 起生效；旧版本已保留。`;
+    okEl.textContent = `已发布 ${data.published.version}，写盘成功并自 ${data.published.effective_at} 起生效；旧版本已保留。`;
     okEl.classList.remove('hidden');
     document.getElementById('publish-form').reset();
     await loadTimeline();
   } catch (e) {
-    errEl.textContent = e.message;
+    // 写盘失败/校验失败：服务端未提交该版本，表单内容保留，便于同版号重试。
+    errEl.textContent = `发布失败：${e.message}`;
+    if (payload.version) {
+      retryEl.textContent = `本次提交未改变现行版与版本列表；表单中的版本号 ${payload.version} 与限值已保留，故障解除后直接再次点击发布即可（同一版号重试，成功后即用于新件）。`;
+      retryEl.classList.remove('hidden');
+    }
+    // 重新拉取时间线，确保页面展示的就是服务端当前已成功发布的版本列表。
+    loadTimeline().catch(() => {});
   } finally {
     btn.disabled = false; btn.textContent = '发布并立即生效';
   }

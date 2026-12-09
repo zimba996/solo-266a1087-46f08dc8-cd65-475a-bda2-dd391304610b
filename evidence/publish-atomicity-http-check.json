@@ -1,0 +1,263 @@
+{
+  "all_passed": true,
+  "checks": [
+    {
+      "name": "FAIL 服务健康且当前为种子 v2.0",
+      "ok": true,
+      "detail": "status=200 current=v2.0"
+    },
+    {
+      "name": "配方页仍为原网页且含发布失败提示容器",
+      "ok": true,
+      "detail": "len=6990"
+    },
+    {
+      "name": "首次发布（fail-once 注入）返回 500 且 ok=false",
+      "ok": true,
+      "detail": "status=500 body={'current_version': 'v2.0', 'error': '配方写盘失败，本次发布未生效：[Errno 5] 注入的配方写盘故障（规格 fail-once）：模拟磁盘写入失败（EIO）。现行版本仍为 v2.0，版本列表未改变；故障解除后可在同一进程用版本号 HTTP-FAIL-V1 重试。', 'failed_version': 'HTTP-FAIL-V1', 'ok': False, 'retry_same_version': True}"
+    },
+    {
+      "name": "失败响应给出中文写盘失败原因与同版号重试指引",
+      "ok": true,
+      "detail": "配方写盘失败，本次发布未生效：[Errno 5] 注入的配方写盘故障（规格 fail-once）：模拟磁盘写入失败（EIO）。现行版本仍为 v2.0，版本列表未改变；故障解除后可在同一进程用版本号 HTTP-FAIL-V1 重试。"
+    },
+    {
+      "name": "失败响应携带未改变的现行版本 v2.0 与 retry_same_version",
+      "ok": true,
+      "detail": "current=v2.0"
+    },
+    {
+      "name": "写失败后版本列表不变（仍 v1/v2）",
+      "ok": true,
+      "detail": "versions=['v1.0', 'v2.0']"
+    },
+    {
+      "name": "写失败后时间线 current_version 仍为 v2.0",
+      "ok": true,
+      "detail": "current=v2.0"
+    },
+    {
+      "name": "失败后验件 95.5 仍按 v2.0 判 PASS（未按没保存的 v[96,104] 拦截）",
+      "ok": true,
+      "detail": "v2.0 PASS limits={'max_nm': 110.0, 'min_nm': 90.0, 'unit': 'N·m'}"
+    },
+    {
+      "name": "同一版号重试发布返回 200 且 ok=true",
+      "ok": true,
+      "detail": "status=200 retry_ms=5.3 body={'ok': True, 'published': {'effective_at': '2026-12-09T09:33:34+08:00', 'max_nm': 104.0, 'min_nm': 96.0, 'note': '同版号重试成功', 'published_at': '2026-12-09T09:33:34+08:00', 'recipe_id': 'torque-main', 'target_nm': None, 'version': 'HTTP-FAIL-V1'}, 'timeline': {'current_effective_at': '2026-12-09T09:33:34+08:00', 'current_version': 'HTTP-FAIL-V1', 'name': '主轴扭矩配方', 'now': '2026-12-09T09:33:34+08:00', 'recipe_id': 'torque-main', 'versions': [{'effective_at': '2026-11-01T08:00:00+08:00', 'max_nm': 120.0, 'min_nm': 80.0, 'note': '初代主轴扭矩配方，宽松公差 ±20 N·m', 'published_at': '2026-11-01T08:00:00+08:00', 'recipe_id': 'torque-main', 'target_nm': 100.0, 'version': 'v1.0'}, {'effective_at': '2026-12-01T08:00:00+08:00', 'max_nm': 110.0, 'min_nm': 90.0, 'note': '工艺换版收紧为 ±10 N·m；发布通知在扭矩样例洪峰中因 inotify 队列溢出丢失，旧守护进程仍按 v1.0 判定', 'published_at': '2026-12-01T08:00:00+08:00', 'recipe_id': 'torque-main', 'target_nm': 100.0, 'version': 'v2.0'}, {'effective_at': '2026-12-09T09:33:34+08:00', 'max_nm': 104.0, 'min_nm': 96.0, 'note': '同版号重试成功', 'published_at': '2026-12-09T09:33:34+08:00', 'recipe_id': 'torque-main', 'target_nm': None, 'version': 'HTTP-FAIL-V1'}]}}"
+    },
+    {
+      "name": "重试成功后新件 95.5 按 HTTP-FAIL-V1 [96,104] 判 FAIL",
+      "ok": true,
+      "detail": "HTTP-FAIL-V1 FAIL"
+    },
+    {
+      "name": "重试成功后再次发布同版号仍返回 400（不可覆盖）",
+      "ok": true,
+      "detail": "status=400 body={'error': '版本号 HTTP-FAIL-V1 已存在；旧版不可覆盖，请使用新版本号', 'ok': False}"
+    },
+    {
+      "name": "SLOW 服务健康且当前为种子 v2.0",
+      "ok": true,
+      "detail": "status=200 current=v2.0"
+    },
+    {
+      "name": "慢写窗口内网页录入 92.0 快速完成且按 v2.0 判 PASS",
+      "ok": true,
+      "detail": "status=200 used=v2.0 verdict=PASS latency=8.0ms"
+    },
+    {
+      "name": "慢写窗口内 inbox 样例经 inotify 判定且使用 v2.0 PASS",
+      "ok": true,
+      "detail": "used=v2.0 verdict=PASS seq=39 wait=213.3ms"
+    },
+    {
+      "name": "慢写窗口内第二条网页录入 100.0 同样使用 v2.0",
+      "ok": true,
+      "detail": "used=v2.0"
+    },
+    {
+      "name": "慢写发布请求最终 200 且发布 HTTP-SLOW-V1",
+      "ok": true,
+      "detail": "{\"requested_at\": \"2026-12-09T01:33:34\", \"status\": 200, \"duration_ms\": 3012.1, \"wall_completed_epoch\": 1796780017.9206898, \"window_started_epoch\": 1796780016.1082182}"
+    },
+    {
+      "name": "慢写发布客户端耗时显著大于注入延迟（证明确实等待写盘返回）",
+      "ok": true,
+      "detail": "duration_ms=3012.1"
+    },
+    {
+      "name": "慢写发布完成后新件 92.0 按 HTTP-SLOW-V1 [95,105] 判 FAIL",
+      "ok": true,
+      "detail": "used=HTTP-SLOW-V1 verdict=FAIL"
+    },
+    {
+      "name": "发布完成后时间线含 v1/v2/HTTP-SLOW-V1 且 current 为新版",
+      "ok": true,
+      "detail": "versions=['v1.0', 'v2.0', 'HTTP-SLOW-V1'] current=HTTP-SLOW-V1"
+    }
+  ],
+  "fail_retry": {
+    "health_current": "v2.0",
+    "recipes_page_markers": {
+      "publish_error_element": true,
+      "commit_semantics_copy": true
+    },
+    "failed_publish_response": {
+      "status": 500,
+      "body": {
+        "current_version": "v2.0",
+        "error": "配方写盘失败，本次发布未生效：[Errno 5] 注入的配方写盘故障（规格 fail-once）：模拟磁盘写入失败（EIO）。现行版本仍为 v2.0，版本列表未改变；故障解除后可在同一进程用版本号 HTTP-FAIL-V1 重试。",
+        "failed_version": "HTTP-FAIL-V1",
+        "ok": false,
+        "retry_same_version": true
+      }
+    },
+    "retry_publish_response": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "published": {
+          "effective_at": "2026-12-09T09:33:34+08:00",
+          "max_nm": 104.0,
+          "min_nm": 96.0,
+          "note": "同版号重试成功",
+          "published_at": "2026-12-09T09:33:34+08:00",
+          "recipe_id": "torque-main",
+          "target_nm": null,
+          "version": "HTTP-FAIL-V1"
+        },
+        "timeline": {
+          "current_effective_at": "2026-12-09T09:33:34+08:00",
+          "current_version": "HTTP-FAIL-V1",
+          "name": "主轴扭矩配方",
+          "now": "2026-12-09T09:33:34+08:00",
+          "recipe_id": "torque-main",
+          "versions": [
+            {
+              "effective_at": "2026-11-01T08:00:00+08:00",
+              "max_nm": 120.0,
+              "min_nm": 80.0,
+              "note": "初代主轴扭矩配方，宽松公差 ±20 N·m",
+              "published_at": "2026-11-01T08:00:00+08:00",
+              "recipe_id": "torque-main",
+              "target_nm": 100.0,
+              "version": "v1.0"
+            },
+            {
+              "effective_at": "2026-12-01T08:00:00+08:00",
+              "max_nm": 110.0,
+              "min_nm": 90.0,
+              "note": "工艺换版收紧为 ±10 N·m；发布通知在扭矩样例洪峰中因 inotify 队列溢出丢失，旧守护进程仍按 v1.0 判定",
+              "published_at": "2026-12-01T08:00:00+08:00",
+              "recipe_id": "torque-main",
+              "target_nm": 100.0,
+              "version": "v2.0"
+            },
+            {
+              "effective_at": "2026-12-09T09:33:34+08:00",
+              "max_nm": 104.0,
+              "min_nm": 96.0,
+              "note": "同版号重试成功",
+              "published_at": "2026-12-09T09:33:34+08:00",
+              "recipe_id": "torque-main",
+              "target_nm": null,
+              "version": "HTTP-FAIL-V1"
+            }
+          ]
+        }
+      },
+      "client_duration_ms": 5.3
+    }
+  },
+  "slow_window": {
+    "slow_publish": {
+      "requested_at": "2026-12-09T01:33:34",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "published": {
+          "effective_at": "2026-12-09T09:33:34+08:00",
+          "max_nm": 105.0,
+          "min_nm": 95.0,
+          "note": "HTTP 慢写窗口",
+          "published_at": "2026-12-09T09:33:34+08:00",
+          "recipe_id": "torque-main",
+          "target_nm": null,
+          "version": "HTTP-SLOW-V1"
+        },
+        "timeline": {
+          "current_effective_at": "2026-12-09T09:33:34+08:00",
+          "current_version": "HTTP-SLOW-V1",
+          "name": "主轴扭矩配方",
+          "now": "2026-12-09T09:33:37+08:00",
+          "recipe_id": "torque-main",
+          "versions": [
+            {
+              "effective_at": "2026-11-01T08:00:00+08:00",
+              "max_nm": 120.0,
+              "min_nm": 80.0,
+              "note": "初代主轴扭矩配方，宽松公差 ±20 N·m",
+              "published_at": "2026-11-01T08:00:00+08:00",
+              "recipe_id": "torque-main",
+              "target_nm": 100.0,
+              "version": "v1.0"
+            },
+            {
+              "effective_at": "2026-12-01T08:00:00+08:00",
+              "max_nm": 110.0,
+              "min_nm": 90.0,
+              "note": "工艺换版收紧为 ±10 N·m；发布通知在扭矩样例洪峰中因 inotify 队列溢出丢失，旧守护进程仍按 v1.0 判定",
+              "published_at": "2026-12-01T08:00:00+08:00",
+              "recipe_id": "torque-main",
+              "target_nm": 100.0,
+              "version": "v2.0"
+            },
+            {
+              "effective_at": "2026-12-09T09:33:34+08:00",
+              "max_nm": 105.0,
+              "min_nm": 95.0,
+              "note": "HTTP 慢写窗口",
+              "published_at": "2026-12-09T09:33:34+08:00",
+              "recipe_id": "torque-main",
+              "target_nm": null,
+              "version": "HTTP-SLOW-V1"
+            }
+          ]
+        }
+      },
+      "duration_ms": 3012.1,
+      "wall_completed_epoch": 1796780017.9206898,
+      "window_started_epoch": 1796780016.1082182
+    },
+    "window_judgments": [
+      {
+        "path": "recheck-page",
+        "workpiece_id": "W-HTTP-SLOW-WEB-92",
+        "status": 200,
+        "version_used": "v2.0",
+        "verdict": "PASS",
+        "latency_ms": 8.0
+      },
+      {
+        "path": "inotify-inbox",
+        "workpiece_id": "W-HTTP-SLOW-INBOX-92",
+        "status": 200,
+        "version_used": "v2.0",
+        "verdict": "PASS",
+        "latency_ms": 213.3,
+        "record_seq": 39,
+        "ts": "2026-12-09T09:33:36+08:00"
+      },
+      {
+        "path": "recheck-page",
+        "workpiece_id": "W-HTTP-SLOW-WEB-100",
+        "status": 200,
+        "version_used": "v2.0",
+        "verdict": "PASS"
+      }
+    ]
+  },
+  "total_checks": 19,
+  "failed_checks": 0
+}

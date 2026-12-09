@@ -69,6 +69,7 @@ def create_app(runtime: InspectorRuntime | None = None) -> Flask:
     @app.post("/api/recipes/publish")
     def api_publish_recipe():
         body: dict[str, Any] = request.get_json(silent=True) or {}
+        version_text = str(body.get("version", "")).strip()
         try:
             version = rt().store.publish(
                 version=body.get("version", ""),
@@ -79,7 +80,29 @@ def create_app(runtime: InspectorRuntime | None = None) -> Flask:
                 target_nm=body.get("target_nm"),
             )
         except (RecipeError, TypeError, ValueError) as exc:
+            # 输入/重复版本/时间格式等业务校验错误：400，不触及磁盘与现行版。
             return jsonify({"ok": False, "error": str(exc)}), 400
+        except OSError as exc:
+            # 写盘失败（慢盘/ENOSPC/EIO/权限等）：publish 尚未提交内存，
+            # 现行版与版本列表不变；返回结构化失败，页面据此提示并允许同版号重试。
+            app.logger.warning("recipe publish write failed version=%s: %s", version_text, exc)
+            current = rt().store.current()
+            return (
+                jsonify(
+                    {
+                        "ok": False,
+                        "error": (
+                            f"配方写盘失败，本次发布未生效：{exc}。"
+                            f"现行版本仍为 {current.version}，版本列表未改变；"
+                            f"故障解除后可在同一进程用版本号 {version_text or '（原版本号）'} 重试。"
+                        ),
+                        "current_version": current.version,
+                        "failed_version": version_text,
+                        "retry_same_version": True,
+                    }
+                ),
+                500,
+            )
         return jsonify(
             {
                 "ok": True,

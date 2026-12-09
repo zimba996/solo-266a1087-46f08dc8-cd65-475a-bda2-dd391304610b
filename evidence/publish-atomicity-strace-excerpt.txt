@@ -1,0 +1,107 @@
+# 配方发布原子性 · strace 关键摘录
+# 生成时间: 2026-12-09 01:33:38 +0000  strace: /tmp/torque-tools/strace-wrap.sh
+
+## A. 驱动场景：慢写临时文件 -> nanosleep -> write/fsync -> rename 提交
+396   01:33:27.840935 rename("/workspace/app/__pycache__/recipes.cpython-311.pyc.127734055897664", "/workspace/app/__pycache__/recipes.cpython-311.pyc") = 0
+399   01:33:27.864117 openat(AT_FDCWD</workspace>, "/tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-hsg_l5za.tmp.json", O_RDWR|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC, 0600) = 4</tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-hsg_l5za.tmp.json>
+399   01:33:27.864718 clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, {tv_sec=735053, tv_nsec=876994224},  <unfinished ...>
+396   01:33:27.864804 clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, {tv_sec=735051, tv_nsec=127182076}, NULL) = 0
+396   01:33:28.123957 clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, {tv_sec=735051, tv_nsec=186291705},  <unfinished ...>
+396   01:33:28.174058 <... clock_nanosleep resumed>NULL) = 0
+399   01:33:30.864742 <... clock_nanosleep resumed>NULL) = 0
+399   01:33:30.865020 write(4</tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-hsg_l5za.tmp.json>, "{\n  \"recipe_id\": \"torque-main\",\n  \"name\": \"\344\270\273\350\275\264\346\211\255\347\237\251\351\205\215\346\226\271\",\n  \"updated_at\": \"2026-12-09T09:33:27+08:00\",\n  \"versions\": [\n    {\n      \"recipe_id\": \"torque-main\",\n      \"version\": \"v1.0\",\n      \"published_at\": \"2026-11"..., 1148) = 1148
+399   01:33:30.865184 fsync(4</tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-hsg_l5za.tmp.json>) = 0
+399   01:33:30.867153 rename("/tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-hsg_l5za.tmp.json", "/tmp/torque-pubatomic.KmWPFj/driver-data/recipes.json") = 0
+396   01:33:30.872971 write(1<pipe:[35989979]>, "[PASS] S1 \345\206\231\347\233\230\345\234\250\351\200\224\346\227\266\347\243\201\347\233\230\346\255\243\345\274\217\346\226\207\344\273\266\344\273\215\345\217\252\346\234\211 v1/v2 \342\200\224 disk=['v1.0', 'v2.0'] tmp=['.recipes-hsg_l5za.tmp.json'] fds=[{'fd': '4', 'target': '/tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-hsg_l5za.tmp.json'}]\n", 219) = 219
+396   01:33:30.873081 write(1<pipe:[35989979]>, "[PASS] S1 /proc \345\217\257\350\247\201\346\211\223\345\274\200\347\232\204\351\205\215\346\226\271\344\270\264\346\227\266\346\226\207\344\273\266\357\274\210\346\205\242\345\206\231\347\241\256\345\256\236\345\234\250\351\200\224\357\274\211 \342\200\224 [{\"fd\": \"4\", \"target\": \"/tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-hsg_l5za.tmp.json\"}]\n", 173) = 173
+396   01:33:30.875751 openat(AT_FDCWD</workspace>, "/tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-d9jwry85.tmp.json", O_RDWR|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC, 0600) = 4</tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-d9jwry85.tmp.json>
+396   01:33:30.876250 unlink("/tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-d9jwry85.tmp.json") = 0
+396   01:33:30.880753 openat(AT_FDCWD</workspace>, "/tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-imd3oizm.tmp.json", O_RDWR|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC, 0600) = 4</tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-imd3oizm.tmp.json>
+396   01:33:30.881201 write(4</tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-imd3oizm.tmp.json>, "{\n  \"recipe_id\": \"torque-main\",\n  \"name\": \"\344\270\273\350\275\264\346\211\255\347\237\251\351\205\215\346\226\271\",\n  \"updated_at\": \"2026-12-09T09:33:30+08:00\",\n  \"versions\": [\n    {\n      \"recipe_id\": \"torque-main\",\n      \"version\": \"v1.0\",\n      \"published_at\": \"2026-11"..., 1445) = 1445
+396   01:33:30.881312 fsync(4</tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-imd3oizm.tmp.json>) = 0
+396   01:33:30.882942 rename("/tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-imd3oizm.tmp.json", "/tmp/torque-pubatomic.KmWPFj/driver-data/recipes.json") = 0
+401   01:33:30.892259 openat(AT_FDCWD</workspace>, "/tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-jcuifo95.tmp.json", O_RDWR|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC, 0600) = 5</tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-jcuifo95.tmp.json>
+401   01:33:30.893714 clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, {tv_sec=735055, tv_nsec=105990518},  <unfinished ...>
+396   01:33:30.895965 clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, {tv_sec=735054, tv_nsec=258346068}, NULL) = 0
+396   01:33:31.249870 clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, {tv_sec=735054, tv_nsec=612251042}, NULL) = 0
+396   01:33:31.603889 clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, {tv_sec=735054, tv_nsec=966270372}, NULL) = 0
+396   01:33:31.958297 clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, {tv_sec=735055, tv_nsec=320678657},  <unfinished ...>
+401   01:33:32.093759 <... clock_nanosleep resumed>NULL) = 0
+401   01:33:32.093974 write(5</tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-jcuifo95.tmp.json>, "{\n  \"recipe_id\": \"torque-main\",\n  \"name\": \"\344\270\273\350\275\264\346\211\255\347\237\251\351\205\215\346\226\271\",\n  \"updated_at\": \"2026-12-09T09:33:30+08:00\",\n  \"versions\": [\n    {\n      \"recipe_id\": \"torque-main\",\n      \"version\": \"v1.0\",\n      \"published_at\": \"2026-11"..., 1723) = 1723
+401   01:33:32.094115 fsync(5</tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-jcuifo95.tmp.json>) = 0
+401   01:33:32.096722 rename("/tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-jcuifo95.tmp.json", "/tmp/torque-pubatomic.KmWPFj/driver-data/recipes.json") = 0
+400   01:33:32.100036 openat(AT_FDCWD</workspace>, "/tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-886roywb.tmp.json", O_RDWR|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC, 0600) = 4</tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-886roywb.tmp.json>
+400   01:33:32.100484 clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, {tv_sec=735056, tv_nsec=312866184},  <unfinished ...>
+396   01:33:32.308381 <... clock_nanosleep resumed>NULL) = 0
+396   01:33:32.312857 clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, {tv_sec=735055, tv_nsec=675237418}, NULL) = 0
+396   01:33:32.667639 clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, {tv_sec=735056, tv_nsec=30022713}, NULL) = 0
+396   01:33:33.053144 clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, {tv_sec=735056, tv_nsec=415523981},  <unfinished ...>
+400   01:33:33.300659 <... clock_nanosleep resumed>NULL) = 0
+400   01:33:33.300941 write(4</tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-886roywb.tmp.json>, "{\n  \"recipe_id\": \"torque-main\",\n  \"name\": \"\344\270\273\350\275\264\346\211\255\347\237\251\351\205\215\346\226\271\",\n  \"updated_at\": \"2026-12-09T09:33:32+08:00\",\n  \"versions\": [\n    {\n      \"recipe_id\": \"torque-main\",\n      \"version\": \"v1.0\",\n      \"published_at\": \"2026-11"..., 2001) = 2001
+400   01:33:33.301116 fsync(4</tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-886roywb.tmp.json>) = 0
+400   01:33:33.303257 rename("/tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-886roywb.tmp.json", "/tmp/torque-pubatomic.KmWPFj/driver-data/recipes.json") = 0
+396   01:33:33.403288 <... clock_nanosleep resumed>NULL) = 0
+--- 驱动 strace 行数: 420 ---
+
+## B. 慢写 HTTP 服务：HTTP-SLOW-V1 发布窗口的写盘/替换系统调用
+420   01:33:34.672120 openat(AT_FDCWD</workspace>, "/tmp/torque-pubatomic.KmWPFj/http-slow-data/recipes.json", O_RDONLY|O_CLOEXEC) = 3</tmp/torque-pubatomic.KmWPFj/http-slow-data/recipes.json>
+438   01:33:34.910597 openat(AT_FDCWD</workspace>, "/tmp/torque-pubatomic.KmWPFj/http-slow-data/.recipes-_nn_68p7.tmp.json", O_RDWR|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC, 0600) = 6</tmp/torque-pubatomic.KmWPFj/http-slow-data/.recipes-_nn_68p7.tmp.json>
+438   01:33:37.912346 write(6</tmp/torque-pubatomic.KmWPFj/http-slow-data/.recipes-_nn_68p7.tmp.json>, "{\n  \"recipe_id\": \"torque-main\",\n  \"name\": \"\344\270\273\350\275\264\346\211\255\347\237\251\351\205\215\346\226\271\",\n  \"updated_at\": \"2026-12-09T09:33:34+08:00\",\n  \"versions\": [\n    {\n      \"recipe_id\": \"torque-main\",\n      \"version\": \"v1.0\",\n      \"published_at\": \"2026-11"..., 1125) = 1125
+438   01:33:37.912768 fsync(6</tmp/torque-pubatomic.KmWPFj/http-slow-data/.recipes-_nn_68p7.tmp.json>) = 0
+438   01:33:37.915410 rename("/tmp/torque-pubatomic.KmWPFj/http-slow-data/.recipes-_nn_68p7.tmp.json", "/tmp/torque-pubatomic.KmWPFj/http-slow-data/recipes.json") = 0
+--- 慢写服务 nanosleep/clock_nanosleep 行（注入延迟） ---
+438   01:33:34.911079 clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, {tv_sec=735060, tv_nsec=923458253},  <unfinished ...>
+438   01:33:37.911292 <... clock_nanosleep resumed>NULL) = 0
+--- 慢写服务 strace 行数: 405 ---
+
+## C. 应用层结论（驱动 summary 检查项）
+all_passed=True checks=21 failed=0
+[PASS] S1 慢写发布线程成功返回 v3.0
+[PASS] S1 写盘窗口内网页录入按 v2.0 判 PASS(92∈[90,110])
+[PASS] S1 写盘窗口内 inbox 样例按 v2.0 判 PASS
+[PASS] S1 窗口内全部判定记录使用已提交版 v2.0（无候选 v3 泄漏）
+[PASS] S1 写盘在途时磁盘正式文件仍只有 v1/v2
+[PASS] S1 /proc 可见打开的配方临时文件（慢写确实在途）
+[PASS] S1 发布完成后新件 92.0 按 v3.0 判 FAIL
+[PASS] S1 提交后磁盘含 v3.0 且无临时文件残留
+[PASS] S2 写失败按预期抛出 OSError 系异常
+[PASS] S2 失败后内存版本列表不变（仍 v1/v2/v3）
+[PASS] S2 失败后现行版仍为 v3.0
+[PASS] S2 失败后磁盘 recipes.json 不变且无临时文件残留
+[PASS] S2 失败窗口验件 95.5 仍按 v3.0 判 PASS（未按没保存的 v4 放行/拦截）
+[PASS] S2 故障解除后同一版号 v4.0 在原进程重试成功
+[PASS] S2 重试成功后新件 95.5 按 v4.0 [96,104] 判 FAIL
+[PASS] S2 重试后磁盘版本序列为 v1..v4
+[PASS] S3 两笔不同版号并发发布都成功返回
+[PASS] S3 进程内版本列表同时含 v5.0 与 v6.0（及历史 v1..v4）
+[PASS] S3 等待窗口内验件只用已提交版号（v4/v5/v6 之一，绝无未落盘候选）
+[PASS] S3 新解释器重启后两笔并发版 v5.0/v6.0 都能查到且限值正确
+[PASS] S3 磁盘最终含全部六版且临时文件无残留
+publish_completion_times:
+  {"scenario": "S1-slow-v3", "version": "v3.0", "requested_at": "2026-12-09T09:33:27.863+08:00", "completed_at": "2026-12-09T09:33:30.868+08:00", "duration_ms": 3005.5}
+  {"scenario": "S2-failed-v4", "version": "v4.0", "requested_at": "2026-12-09T09:33:30.875+08:00", "completed_at": "2026-12-09T09:33:30.876+08:00", "outcome": "failed"}
+  {"scenario": "S2-retry-v4", "version": "v4.0", "requested_at": "2026-12-09T09:33:30.880+08:00", "completed_at": "2026-12-09T09:33:30.884+08:00", "duration_ms": 4.4, "outcome": "success"}
+  {"scenario": "S3-concurrent-v5.0", "version": "v5.0", "requested_at": "2026-12-09T09:33:30.891+08:00", "completed_at": "2026-12-09T09:33:33.305+08:00", "duration_ms": 2413.7, "outcome": "success"}
+  {"scenario": "S3-concurrent-v6.0", "version": "v6.0", "requested_at": "2026-12-09T09:33:30.891+08:00", "completed_at": "2026-12-09T09:33:32.099+08:00", "duration_ms": 1208.3, "outcome": "success"}
+
+## D. HTTP 核对结论
+all_passed=True checks=19 failed=0
+[PASS] FAIL 服务健康且当前为种子 v2.0
+[PASS] 配方页仍为原网页且含发布失败提示容器
+[PASS] 首次发布（fail-once 注入）返回 500 且 ok=false
+[PASS] 失败响应给出中文写盘失败原因与同版号重试指引
+[PASS] 失败响应携带未改变的现行版本 v2.0 与 retry_same_version
+[PASS] 写失败后版本列表不变（仍 v1/v2）
+[PASS] 写失败后时间线 current_version 仍为 v2.0
+[PASS] 失败后验件 95.5 仍按 v2.0 判 PASS（未按没保存的 v[96,104] 拦截）
+[PASS] 同一版号重试发布返回 200 且 ok=true
+[PASS] 重试成功后新件 95.5 按 HTTP-FAIL-V1 [96,104] 判 FAIL
+[PASS] 重试成功后再次发布同版号仍返回 400（不可覆盖）
+[PASS] SLOW 服务健康且当前为种子 v2.0
+[PASS] 慢写窗口内网页录入 92.0 快速完成且按 v2.0 判 PASS
+[PASS] 慢写窗口内 inbox 样例经 inotify 判定且使用 v2.0 PASS
+[PASS] 慢写窗口内第二条网页录入 100.0 同样使用 v2.0
+[PASS] 慢写发布请求最终 200 且发布 HTTP-SLOW-V1
+[PASS] 慢写发布客户端耗时显著大于注入延迟（证明确实等待写盘返回）
+[PASS] 慢写发布完成后新件 92.0 按 HTTP-SLOW-V1 [95,105] 判 FAIL
+[PASS] 发布完成后时间线含 v1/v2/HTTP-SLOW-V1 且 current 为新版

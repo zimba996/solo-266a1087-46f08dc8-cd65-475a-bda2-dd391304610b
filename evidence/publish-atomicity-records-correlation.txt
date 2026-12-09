@@ -1,0 +1,29 @@
+# 配方发布原子性 · 判定记录与发布时刻对照（来自本轮真实运行）
+# 时间说明：应用时间戳为东八区 ISO（+08:00）；strace -tt 为容器 UTC（01:33Z = 09:33+08）。
+
+## 两笔并发发布（S3）完成时刻
+  v5.0: requested=2026-12-09T09:33:30.891+08:00 completed=2026-12-09T09:33:33.305+08:00 duration_ms=2413.7 ok=True
+  v6.0: requested=2026-12-09T09:33:30.891+08:00 completed=2026-12-09T09:33:32.099+08:00 duration_ms=1208.3 ok=True
+
+## S1 慢写 v3.0 等待窗口内验件记录（驱动进程 records.jsonl）
+  seq=38 ts=2026-12-09T09:33:28+08:00 recheck-page     W-PUBWAIT-WEB-92       torque= 92.0 used=v2.0 verdict=PASS
+  seq=39 ts=2026-12-09T09:33:28+08:00 inotify-inbox    W-PUBWAIT-INBOX-92     torque= 92.0 used=v2.0 verdict=PASS
+  seq=40 ts=2026-12-09T09:33:28+08:00 recheck-page     W-PUBWAIT-WEB-100      torque=100.0 used=v2.0 verdict=PASS
+  发布完成后: seq=41 ts=2026-12-09T09:33:30+08:00 W-PUBAFTER-V3-92 used=v3.0 verdict=FAIL
+  发布时刻: requested=2026-12-09T09:33:27.863+08:00 entered=2026-12-09T09:33:27.864+08:00 completed=2026-12-09T09:33:30.868+08:00 duration_ms=3005.5
+
+## S2 写失败 + 同版号重试 v4.0
+  失败尝试: RecipeWriteError at 2026-12-09T09:33:30.876+08:00 versions_after=['v1.0', 'v2.0', 'v3.0'] current=v3.0
+  失败窗口验件: seq=42 W-FAIL-AFTER-V3-95.5 used=v3.0 verdict=PASS
+  同版号重试: requested=2026-12-09T09:33:30.880+08:00 completed=2026-12-09T09:33:30.884+08:00 duration_ms=4.4
+  重试后验件: seq=43 W-RETRY-V4-95.5 used=v4.0 verdict=FAIL
+
+## HTTP 慢写服务（slow=3s，strace 跟踪服务进程）窗口验件
+  发布 200 duration_ms=3012.1
+  recheck-page     W-HTTP-SLOW-WEB-92       used=v2.0 verdict=PASS latency_ms=8.0 ts= seq=
+  inotify-inbox    W-HTTP-SLOW-INBOX-92     used=v2.0 verdict=PASS latency_ms=213.3 ts=2026-12-09T09:33:36+08:00 seq=39
+  recheck-page     W-HTTP-SLOW-WEB-100      used=v2.0 verdict=PASS latency_ms=None ts= seq=
+
+## HTTP fail-once 服务关键响应
+  首次失败响应 status=500 current=v2.0
+  同版号重试 status=200 duration_ms=5.3

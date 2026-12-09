@@ -1,0 +1,426 @@
+{
+  "title": "配方发布提交协议实测：慢写验件 / 写失败同版号重试 / 并发发布重启可查",
+  "started_at": "2026-12-09T09:33:27.862+08:00",
+  "finished_at": "2026-12-09T09:33:33.639+08:00",
+  "pid": 396,
+  "python": "3.11.2",
+  "platform": "linux",
+  "workdir": "/tmp/torque-pubatomic.KmWPFj/driver-data",
+  "slow_seconds": 3.0,
+  "all_passed": true,
+  "total_checks": 21,
+  "failed_checks": 0,
+  "checks": [
+    {
+      "name": "S1 慢写发布线程成功返回 v3.0",
+      "ok": true,
+      "detail": "{\"requested_wall\": \"2026-12-09T09:33:27.863+08:00\", \"ok\": true, \"version\": \"v3.0\", \"published_at\": \"2026-12-09T09:33:30.868+08:00\", \"completed_wall\": \"2026-12-09T09:33:30.868+08:00\", \"completed_mono\": 735053.881400592}"
+    },
+    {
+      "name": "S1 写盘窗口内网页录入按 v2.0 判 PASS(92∈[90,110])",
+      "ok": true,
+      "detail": "used=v2.0 verdict=PASS"
+    },
+    {
+      "name": "S1 写盘窗口内 inbox 样例按 v2.0 判 PASS",
+      "ok": true,
+      "detail": "used=v2.0 verdict=PASS seq=39"
+    },
+    {
+      "name": "S1 窗口内全部判定记录使用已提交版 v2.0（无候选 v3 泄漏）",
+      "ok": true,
+      "detail": "[[\"W-PUBWAIT-WEB-92\", \"v2.0\"], [\"W-PUBWAIT-INBOX-92\", \"v2.0\"], [\"W-PUBWAIT-WEB-100\", \"v2.0\"]]"
+    },
+    {
+      "name": "S1 写盘在途时磁盘正式文件仍只有 v1/v2",
+      "ok": true,
+      "detail": "disk=['v1.0', 'v2.0'] tmp=['.recipes-hsg_l5za.tmp.json'] fds=[{'fd': '4', 'target': '/tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-hsg_l5za.tmp.json'}]"
+    },
+    {
+      "name": "S1 /proc 可见打开的配方临时文件（慢写确实在途）",
+      "ok": true,
+      "detail": "[{\"fd\": \"4\", \"target\": \"/tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-hsg_l5za.tmp.json\"}]"
+    },
+    {
+      "name": "S1 发布完成后新件 92.0 按 v3.0 判 FAIL",
+      "ok": true,
+      "detail": "used=v3.0 verdict=FAIL"
+    },
+    {
+      "name": "S1 提交后磁盘含 v3.0 且无临时文件残留",
+      "ok": true,
+      "detail": "disk=['v1.0', 'v2.0', 'v3.0']"
+    },
+    {
+      "name": "S2 写失败按预期抛出 OSError 系异常",
+      "ok": true,
+      "detail": "{\"raised\": true, \"error_type\": \"RecipeWriteError\", \"error\": \"[Errno 5] 注入的配方写盘故障（规格 fail）：模拟磁盘写入失败（EIO）\"}"
+    },
+    {
+      "name": "S2 失败后内存版本列表不变（仍 v1/v2/v3）",
+      "ok": true,
+      "detail": "versions=['v1.0', 'v2.0', 'v3.0']"
+    },
+    {
+      "name": "S2 失败后现行版仍为 v3.0",
+      "ok": true,
+      "detail": "current=v3.0"
+    },
+    {
+      "name": "S2 失败后磁盘 recipes.json 不变且无临时文件残留",
+      "ok": true,
+      "detail": "disk=['v1.0', 'v2.0', 'v3.0'] tmp=[]"
+    },
+    {
+      "name": "S2 失败窗口验件 95.5 仍按 v3.0 判 PASS（未按没保存的 v4 放行/拦截）",
+      "ok": true,
+      "detail": "used=v3.0 verdict=PASS"
+    },
+    {
+      "name": "S2 故障解除后同一版号 v4.0 在原进程重试成功",
+      "ok": true,
+      "detail": "published_at=2026-12-09T09:33:30.889+08:00"
+    },
+    {
+      "name": "S2 重试成功后新件 95.5 按 v4.0 [96,104] 判 FAIL",
+      "ok": true,
+      "detail": "used=v4.0 verdict=FAIL"
+    },
+    {
+      "name": "S2 重试后磁盘版本序列为 v1..v4",
+      "ok": true,
+      "detail": "disk=['v1.0', 'v2.0', 'v3.0', 'v4.0']"
+    },
+    {
+      "name": "S3 两笔不同版号并发发布都成功返回",
+      "ok": true,
+      "detail": "[{\"version\": \"v5.0\", \"limits\": [94.0, 106.0], \"requested_at\": \"2026-12-09T09:33:30.891+08:00\", \"requested_mono\": 735053.903960689, \"ok\": true, \"published_at\": \"2026-12-09T09:33:33.305+08:00\", \"returned_version\": \"v5.0\", \"completed_at\": \"2026-12-09T09:33:33.305+08:00\", \"duration_ms\": 2413.7}, {\"version\": \"v6.0\", \"limits\": [97.0, 103.0], \"requested_at\": \"2026-12-09T09:33:30.891+08:00\", \"requested_mono\": 735053.903593693, \"ok\": true, \"published_at\": \"2026-12-09T09:33:32.099+08:00\", \"returned_version\": \"v6.0\", \"completed_at\": \"2026-12-09T09:33:32.099+08:00\", \"duration_ms\": 1208.3}]"
+    },
+    {
+      "name": "S3 进程内版本列表同时含 v5.0 与 v6.0（及历史 v1..v4）",
+      "ok": true,
+      "detail": "versions=['v1.0', 'v2.0', 'v3.0', 'v4.0', 'v6.0', 'v5.0']"
+    },
+    {
+      "name": "S3 等待窗口内验件只用已提交版号（v4/v5/v6 之一，绝无未落盘候选）",
+      "ok": true,
+      "detail": "[[\"W-CONC-WAIT-01\", \"v4.0\"], [\"W-CONC-WAIT-02\", \"v4.0\"], [\"W-CONC-WAIT-03\", \"v4.0\"], [\"W-CONC-WAIT-04\", \"v4.0\"], [\"W-CONC-WAIT-05\", \"v6.0\"], [\"W-CONC-WAIT-06\", \"v6.0\"], [\"W-CONC-WAIT-07\", \"v6.0\"]]"
+    },
+    {
+      "name": "S3 新解释器重启后两笔并发版 v5.0/v6.0 都能查到且限值正确",
+      "ok": true,
+      "detail": "rc=0 versions=['v1.0', 'v2.0', 'v3.0', 'v4.0', 'v6.0', 'v5.0'] stderr="
+    },
+    {
+      "name": "S3 磁盘最终含全部六版且临时文件无残留",
+      "ok": true,
+      "detail": "disk=['v1.0', 'v2.0', 'v3.0', 'v4.0', 'v6.0', 'v5.0']（并发版 effective_at 同刻，按时间排序允许 v6 在 v5 前）"
+    }
+  ],
+  "scenario_slow_write": {
+    "publish": {
+      "version": "v3.0",
+      "limits": [
+        95.0,
+        105.0
+      ],
+      "requested_at": "2026-12-09T09:33:27.863+08:00",
+      "write_entered_at": "2026-12-09T09:33:27.864+08:00",
+      "write_entered_offset_ms": 0,
+      "completed_at": "2026-12-09T09:33:30.868+08:00",
+      "duration_ms": 3005.5,
+      "ok": true
+    },
+    "window_judgments": [
+      {
+        "workpiece_id": "W-PUBWAIT-WEB-92",
+        "path": "recheck-page",
+        "torque_nm": 92.0,
+        "record_seq": 38,
+        "ts": "2026-12-09T09:33:28+08:00",
+        "version_used": "v2.0",
+        "verdict": "PASS",
+        "latency_ms": 3.9,
+        "offset_ms_after_write_entered": 256.2
+      },
+      {
+        "workpiece_id": "W-PUBWAIT-INBOX-92",
+        "path": "inotify-inbox",
+        "torque_nm": 92.0,
+        "record_seq": 39,
+        "ts": "2026-12-09T09:33:28+08:00",
+        "version_used": "v2.0",
+        "verdict": "PASS",
+        "latency_ms": 53.3,
+        "offset_ms_after_write_entered": 310.2
+      },
+      {
+        "workpiece_id": "W-PUBWAIT-WEB-100",
+        "path": "recheck-page",
+        "torque_nm": 100.0,
+        "record_seq": 40,
+        "ts": "2026-12-09T09:33:28+08:00",
+        "version_used": "v2.0",
+        "verdict": "PASS",
+        "offset_ms_after_write_entered": 313.5
+      }
+    ],
+    "disk_versions_during_window": [
+      "v1.0",
+      "v2.0"
+    ],
+    "tmp_files_during_window": [
+      ".recipes-hsg_l5za.tmp.json"
+    ],
+    "proc_recipe_fds_during_window": [
+      {
+        "fd": "4",
+        "target": "/tmp/torque-pubatomic.KmWPFj/driver-data/.recipes-hsg_l5za.tmp.json"
+      }
+    ],
+    "after_judgment": {
+      "workpiece_id": "W-PUBAFTER-V3-92",
+      "ts": "2026-12-09T09:33:30+08:00",
+      "version_used": "v3.0",
+      "verdict": "FAIL",
+      "record_seq": 41
+    }
+  },
+  "scenario_failure_retry": {
+    "failed_attempt": {
+      "version": "v4.0",
+      "limits": [
+        96.0,
+        104.0
+      ],
+      "requested_at": "2026-12-09T09:33:30.875+08:00",
+      "completed_at": "2026-12-09T09:33:30.876+08:00",
+      "raised": true,
+      "error_type": "RecipeWriteError",
+      "error": "[Errno 5] 注入的配方写盘故障（规格 fail）：模拟磁盘写入失败（EIO）"
+    },
+    "versions_after_failure": [
+      "v1.0",
+      "v2.0",
+      "v3.0"
+    ],
+    "current_after_failure": "v3.0",
+    "disk_versions_after_failure": [
+      "v1.0",
+      "v2.0",
+      "v3.0"
+    ],
+    "tmp_files_after_failure": [],
+    "probe_judgment_after_failure": {
+      "workpiece_id": "W-FAIL-AFTER-V3-95.5",
+      "ts": "2026-12-09T09:33:30+08:00",
+      "version_used": "v3.0",
+      "verdict": "PASS",
+      "record_seq": 42
+    },
+    "retry_attempt": {
+      "version": "v4.0",
+      "requested_at": "2026-12-09T09:33:30.880+08:00",
+      "completed_at": "2026-12-09T09:33:30.884+08:00",
+      "duration_ms": 4.4,
+      "published_at": "2026-12-09T09:33:30+08:00",
+      "ok": true
+    },
+    "judgment_after_retry": {
+      "workpiece_id": "W-RETRY-V4-95.5",
+      "ts": "2026-12-09T09:33:30+08:00",
+      "version_used": "v4.0",
+      "verdict": "FAIL",
+      "record_seq": 43
+    },
+    "disk_versions_after_retry": [
+      "v1.0",
+      "v2.0",
+      "v3.0",
+      "v4.0"
+    ]
+  },
+  "scenario_concurrent": {
+    "publishes": [
+      {
+        "version": "v5.0",
+        "limits": [
+          94.0,
+          106.0
+        ],
+        "requested_at": "2026-12-09T09:33:30.891+08:00",
+        "requested_mono": 735053.903960689,
+        "ok": true,
+        "published_at": "2026-12-09T09:33:33.305+08:00",
+        "returned_version": "v5.0",
+        "completed_at": "2026-12-09T09:33:33.305+08:00",
+        "duration_ms": 2413.7
+      },
+      {
+        "version": "v6.0",
+        "limits": [
+          97.0,
+          103.0
+        ],
+        "requested_at": "2026-12-09T09:33:30.891+08:00",
+        "requested_mono": 735053.903593693,
+        "ok": true,
+        "published_at": "2026-12-09T09:33:32.099+08:00",
+        "returned_version": "v6.0",
+        "completed_at": "2026-12-09T09:33:32.099+08:00",
+        "duration_ms": 1208.3
+      }
+    ],
+    "window_judgments": [
+      {
+        "workpiece_id": "W-CONC-WAIT-01",
+        "ts": "2026-12-09T09:33:30+08:00",
+        "record_seq": 44,
+        "version_used": "v4.0",
+        "verdict": "PASS",
+        "sampled_at": "2026-12-09T09:33:30.895+08:00"
+      },
+      {
+        "workpiece_id": "W-CONC-WAIT-02",
+        "ts": "2026-12-09T09:33:31+08:00",
+        "record_seq": 45,
+        "version_used": "v4.0",
+        "verdict": "PASS",
+        "sampled_at": "2026-12-09T09:33:31.249+08:00"
+      },
+      {
+        "workpiece_id": "W-CONC-WAIT-03",
+        "ts": "2026-12-09T09:33:31+08:00",
+        "record_seq": 46,
+        "version_used": "v4.0",
+        "verdict": "PASS",
+        "sampled_at": "2026-12-09T09:33:31.603+08:00"
+      },
+      {
+        "workpiece_id": "W-CONC-WAIT-04",
+        "ts": "2026-12-09T09:33:31+08:00",
+        "record_seq": 47,
+        "version_used": "v4.0",
+        "verdict": "PASS",
+        "sampled_at": "2026-12-09T09:33:31.958+08:00"
+      },
+      {
+        "workpiece_id": "W-CONC-WAIT-05",
+        "ts": "2026-12-09T09:33:32+08:00",
+        "record_seq": 48,
+        "version_used": "v6.0",
+        "verdict": "PASS",
+        "sampled_at": "2026-12-09T09:33:32.312+08:00"
+      },
+      {
+        "workpiece_id": "W-CONC-WAIT-06",
+        "ts": "2026-12-09T09:33:32+08:00",
+        "record_seq": 49,
+        "version_used": "v6.0",
+        "verdict": "PASS",
+        "sampled_at": "2026-12-09T09:33:32.667+08:00"
+      },
+      {
+        "workpiece_id": "W-CONC-WAIT-07",
+        "ts": "2026-12-09T09:33:33+08:00",
+        "record_seq": 50,
+        "version_used": "v6.0",
+        "verdict": "PASS",
+        "sampled_at": "2026-12-09T09:33:33.053+08:00"
+      }
+    ],
+    "versions_in_process": [
+      "v1.0",
+      "v2.0",
+      "v3.0",
+      "v4.0",
+      "v6.0",
+      "v5.0"
+    ],
+    "restart_subprocess": {
+      "returncode": 0,
+      "stdout": "RESTART_VERSIONS=[{\"version\": \"v1.0\", \"min_nm\": 80.0, \"max_nm\": 120.0}, {\"version\": \"v2.0\", \"min_nm\": 90.0, \"max_nm\": 110.0}, {\"version\": \"v3.0\", \"min_nm\": 95.0, \"max_nm\": 105.0}, {\"version\": \"v4.0\", \"min_nm\": 96.0, \"max_nm\": 104.0}, {\"version\": \"v6.0\", \"min_nm\": 97.0, \"max_nm\": 103.0}, {\"version\": \"v5.0\", \"min_nm\": 94.0, \"max_nm\": 106.0}]",
+      "stderr_tail": "",
+      "versions": [
+        {
+          "version": "v1.0",
+          "min_nm": 80.0,
+          "max_nm": 120.0
+        },
+        {
+          "version": "v2.0",
+          "min_nm": 90.0,
+          "max_nm": 110.0
+        },
+        {
+          "version": "v3.0",
+          "min_nm": 95.0,
+          "max_nm": 105.0
+        },
+        {
+          "version": "v4.0",
+          "min_nm": 96.0,
+          "max_nm": 104.0
+        },
+        {
+          "version": "v6.0",
+          "min_nm": 97.0,
+          "max_nm": 103.0
+        },
+        {
+          "version": "v5.0",
+          "min_nm": 94.0,
+          "max_nm": 106.0
+        }
+      ]
+    },
+    "disk_versions_final": [
+      "v1.0",
+      "v2.0",
+      "v3.0",
+      "v4.0",
+      "v6.0",
+      "v5.0"
+    ]
+  },
+  "publish_completion_times": [
+    {
+      "scenario": "S1-slow-v3",
+      "version": "v3.0",
+      "requested_at": "2026-12-09T09:33:27.863+08:00",
+      "completed_at": "2026-12-09T09:33:30.868+08:00",
+      "duration_ms": 3005.5
+    },
+    {
+      "scenario": "S2-failed-v4",
+      "version": "v4.0",
+      "requested_at": "2026-12-09T09:33:30.875+08:00",
+      "completed_at": "2026-12-09T09:33:30.876+08:00",
+      "outcome": "failed"
+    },
+    {
+      "scenario": "S2-retry-v4",
+      "version": "v4.0",
+      "requested_at": "2026-12-09T09:33:30.880+08:00",
+      "completed_at": "2026-12-09T09:33:30.884+08:00",
+      "duration_ms": 4.4,
+      "outcome": "success"
+    },
+    {
+      "scenario": "S3-concurrent-v5.0",
+      "version": "v5.0",
+      "requested_at": "2026-12-09T09:33:30.891+08:00",
+      "completed_at": "2026-12-09T09:33:33.305+08:00",
+      "duration_ms": 2413.7,
+      "outcome": "success"
+    },
+    {
+      "scenario": "S3-concurrent-v6.0",
+      "version": "v6.0",
+      "requested_at": "2026-12-09T09:33:30.891+08:00",
+      "completed_at": "2026-12-09T09:33:32.099+08:00",
+      "duration_ms": 1208.3,
+      "outcome": "success"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+test_pages_render (test_api.ApiTest.test_pages_render) ... ok
+test_publish_takes_effect_immediately_and_keeps_old (test_api.ApiTest.test_publish_takes_effect_immediately_and_keeps_old) ... ok
+test_recheck_uses_current_recipe_and_rejects_bad_input (test_api.ApiTest.test_recheck_uses_current_recipe_and_rejects_bad_input) ... ok
+test_records_api (test_api.ApiTest.test_records_api) ... ok
+test_review_api_flow_and_findings (test_api.ApiTest.test_review_api_flow_and_findings) ... ok
+test_review_pause_resume_endpoints (test_api.ApiTest.test_review_pause_resume_endpoints) ... ok
+test_overflow_constant_decodes (test_inotify.InotifyWatchTest.test_overflow_constant_decodes) ... ok
+test_receives_close_write_event (test_inotify.InotifyWatchTest.test_receives_close_write_event) ... ok
+test_api_concurrent_distinct_versions_both_succeed_and_persist (test_publish_atomicity.ApiPublishFailureTest.test_api_concurrent_distinct_versions_both_succeed_and_persist) ... ok
+test_api_slow_publish_does_not_block_recheck_readers (test_publish_atomicity.ApiPublishFailureTest.test_api_slow_publish_does_not_block_recheck_readers) ... ok
+test_publish_write_failure_500_unchanged_then_same_version_retry_200 (test_publish_atomicity.ApiPublishFailureTest.test_publish_write_failure_500_unchanged_then_same_version_retry_200) ... [2026-12-09 01:46:15,814] WARNING in server: recipe publish write failed version=vX.0: [Errno 5] simulated disk write failure
+ok
+test_concurrent_different_versions_both_persist_after_reload (test_publish_atomicity.RecipeStoreCommitTest.test_concurrent_different_versions_both_persist_after_reload) ... ok
+test_env_fault_spec_parsing (test_publish_atomicity.RecipeStoreCommitTest.test_env_fault_spec_parsing) ... ok
+test_fail_once_fault_auto_recovers_for_same_version_retry (test_publish_atomicity.RecipeStoreCommitTest.test_fail_once_fault_auto_recovers_for_same_version_retry) ... ok
+test_slow_write_window_keeps_last_committed_version (test_publish_atomicity.RecipeStoreCommitTest.test_slow_write_window_keeps_last_committed_version) ... ok
+test_store_reads_env_fault (test_publish_atomicity.RecipeStoreCommitTest.test_store_reads_env_fault) ... ok
+test_write_failure_changes_nothing_and_same_version_retries (test_publish_atomicity.RecipeStoreCommitTest.test_write_failure_changes_nothing_and_same_version_retries) ... ok
+test_both_web_and_inbox_judge_with_committed_version_during_slow_write (test_publish_atomicity.RuntimeWindowJudgmentTest.test_both_web_and_inbox_judge_with_committed_version_during_slow_write) ... ok
+test_duplicate_version_rejected (test_recipes.RecipeStoreTest.test_duplicate_version_rejected) ... ok
+test_invalid_limits_rejected (test_recipes.RecipeStoreTest.test_invalid_limits_rejected) ... ok
+test_publish_appends_and_persists_and_is_immediate (test_recipes.RecipeStoreTest.test_publish_appends_and_persists_and_is_immediate) ... ok
+test_publish_with_explicit_effective_at (test_recipes.RecipeStoreTest.test_publish_with_explicit_effective_at) ... ok
+test_timeline_selects_version_effective_at (test_recipes.RecipeStoreTest.test_timeline_selects_version_effective_at) ... ok
+test_idle_status_shape (test_review.ReviewManagerStateTest.test_idle_status_shape) ... ok
+test_pause_freezes_scan_but_inspection_ingest_works (test_review.ReviewSeedTest.test_pause_freezes_scan_but_inspection_ingest_works) ... ok
+test_records_appended_after_start_are_excluded (test_review.ReviewSeedTest.test_records_appended_after_start_are_excluded) ... ok
+test_review_finds_exactly_the_13_false_releases (test_review.ReviewSeedTest.test_review_finds_exactly_the_13_false_releases) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 8.694s
+
+OK

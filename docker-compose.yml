@@ -24,6 +24,9 @@ services:
       TORQUE_PORT: "8000"
       # 复核扫描每条记录后的间隔，调大可观察暂停/进度；默认 0.02s
       TORQUE_REVIEW_DELAY: "${TORQUE_REVIEW_DELAY:-0.02}"
+      # 配方写盘故障注入（仅本地演练）：slow=<秒> / fail / fail-once / fail-times=<n>；
+      # 留空（默认）= 正常写盘。例如：TORQUE_RECIPE_WRITE_FAULT=slow=3 docker compose up
+      TORQUE_RECIPE_WRITE_FAULT: "${TORQUE_RECIPE_WRITE_FAULT:-}"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health"]
       interval: 5s
@@ -48,3 +51,26 @@ services:
     environment:
       EVIDENCE_DIR: /evidence/runs
       PYTHON: python
+
+  # 配方发布提交协议核对（慢写窗口验件 / 写失败同版号重试 / 两笔并发发布重启可查）。
+  # 用法: docker compose --profile publish-check run --rm publish-check
+  # 产物（summary / http 核对 JSON / strace 日志与摘录 / 判定记录）写入宿主机 ./evidence/runs
+  publish-check:
+    build: .
+    image: torque-recheck:1.0
+    container_name: torque-publish-check
+    profiles: ["publish-check"]
+    # 与 incident-repro 相同：脚本在 strace -f 下跟踪驱动与慢写服务线程
+    cap_add:
+      - SYS_PTRACE
+    security_opt:
+      - seccomp=unconfined
+    command: ["bash", "scripts/verify_publish_atomicity.sh"]
+    volumes:
+      - ./evidence:/evidence
+    environment:
+      EVIDENCE_DIR: /evidence/runs/publish-atomicity
+      PYTHON: python
+      SLOW_SECONDS: "3.0"
+      PORT_FAIL: "8012"
+      PORT_SLOW: "8013"
