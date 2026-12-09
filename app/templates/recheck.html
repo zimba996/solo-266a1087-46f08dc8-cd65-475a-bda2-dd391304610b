@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}返检判定 · 扭矩配方{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h2>返检判定</h2>
+  <p>录入工件号与实测扭矩，系统按<strong>提交时刻正在生效的配方版本</strong>判定，并显示所用版号与限值。
+     每次提交都会写入完整历史判定记录（来源标记为 <code>recheck-page</code>）。</p>
+</section>
+
+<div class="grid-two">
+  <div class="card">
+    <h3>录入实测数据</h3>
+    <form id="recheck-form" class="form">
+      <label>工件号
+        <input type="text" id="workpiece_id" name="workpiece_id" required
+               placeholder="例如 W-TQ-1202-02" autocomplete="off">
+      </label>
+      <label>实测扭矩 (N·m)
+        <input type="number" id="torque_nm" name="torque_nm" step="0.1" min="0" required
+               placeholder="例如 85.5">
+      </label>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="submit-btn">判定</button>
+        <button type="button" class="btn btn-ghost" id="fill-sample">填入漏放行样例</button>
+      </div>
+      <p class="hint" id="form-error" role="alert"></p>
+    </form>
+
+    <div class="quick-samples">
+      <span>本地样例快捷填入：</span>
+      <button type="button" class="chip" data-wid="W-TQ-1202-02" data-torque="85.5">W-TQ-1202-02 / 85.5（旧版放行·新版不合格）</button>
+      <button type="button" class="chip" data-wid="W-TQ-1206-02" data-torque="89.9">W-TQ-1206-02 / 89.9（边界差 0.1）</button>
+      <button type="button" class="chip" data-wid="W-TQ-1202-04" data-torque="96.7">W-TQ-1202-04 / 96.7（两版均合格）</button>
+    </div>
+  </div>
+
+  <div class="card result-card" id="result-card" aria-live="polite">
+    <h3>判定结果</h3>
+    <div id="result-empty" class="empty">尚未提交。填写左侧表单后这里会显示判定结论与所用配方版号。</div>
+    <div id="result-body" class="hidden">
+      <div class="result-verdict" id="result-verdict"></div>
+      <dl class="result-grid">
+        <dt>工件号</dt><dd id="r-wid"></dd>
+        <dt>实测扭矩</dt><dd id="r-torque"></dd>
+        <dt>判定所用版号</dt><dd id="r-version"></dd>
+        <dt>配方限值</dt><dd id="r-limits"></dd>
+        <dt>该版生效时刻</dt><dd id="r-effective"></dd>
+        <dt>判定时刻 / 记录序号</dt><dd id="r-time"></dd>
+      </dl>
+      <div id="r-history-wrap" class="history-wrap hidden">
+        <h4>该工件的历史判定记录</h4>
+        <table class="table table-sm">
+          <thead><tr><th>序号</th><th>判定时刻</th><th>扭矩</th><th>实际版号</th><th>原判定</th><th>来源</th></tr></thead>
+          <tbody id="r-history"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="card">
+  <h3>当前生效配方</h3>
+  <div id="current-recipe" class="recipe-banner">加载中…</div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const form = document.getElementById('recheck-form');
+const errEl = document.getElementById('form-error');
+const resultEmpty = document.getElementById('result-empty');
+const resultBody = document.getElementById('result-body');
+
+function fillSample(wid, torque) {
+  document.getElementById('workpiece_id').value = wid;
+  document.getElementById('torque_nm').value = torque;
+  errEl.textContent = '';
+}
+document.getElementById('fill-sample').addEventListener('click', () =>
+  fillSample('W-TQ-1202-02', '85.5'));
+document.querySelectorAll('.chip').forEach(btn => btn.addEventListener('click', () =>
+  fillSample(btn.dataset.wid, btn.dataset.torque)));
+
+async function loadCurrentRecipe() {
+  try {
+    const data = await api('/api/recipes');
+    const cur = data.versions.find(v => v.version === data.current_version) || data.versions.at(-1);
+    document.getElementById('current-recipe').innerHTML = `
+      <span class="recipe-version-tag">${esc(cur.version)}</span>
+      <span class="recipe-limits">限值 [${cur.min_nm}, ${cur.max_nm}] N·m${cur.target_nm != null ? ` · 目标 ${cur.target_nm}` : ''}</span>
+      <span class="recipe-time">生效时刻：${esc(cur.effective_at)}</span>
+      <a class="link" href="/recipes">管理配方版本 →</a>`;
+  } catch (e) {
+    document.getElementById('current-recipe').textContent = '配方加载失败：' + e.message;
+  }
+}
+loadCurrentRecipe();
+
+form.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  errEl.textContent = '';
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = '判定中…';
+  try {
+    const payload = {
+      workpiece_id: document.getElementById('workpiece_id').value.trim(),
+      torque_nm: Number(document.getElementById('torque_nm').value)
+    };
+    const data = await api('/api/recheck', { method: 'POST', body: JSON.stringify(payload) });
+    const j = data.judgment;
+    resultEmpty.classList.add('hidden');
+    resultBody.classList.remove('hidden');
+    const vEl = document.getElementById('result-verdict');
+    vEl.innerHTML = verdictBadge(j.verdict);
+    vEl.className = 'result-verdict ' + (j.verdict === 'PASS' ? 'is-pass' : 'is-fail');
+    document.getElementById('r-wid').textContent = data.record.workpiece_id;
+    document.getElementById('r-torque').textContent = `${j.torque_nm} N·m`;
+    document.getElementById('r-version').innerHTML =
+      `<span class="recipe-version-tag">${esc(j.recipe_version)}</span>`;
+    document.getElementById('r-limits').textContent =
+      `[${j.limits.min_nm}, ${j.limits.max_nm}] ${j.limits.unit || 'N·m'}`;
+    document.getElementById('r-effective').textContent = data.recipe_effective_at;
+    document.getElementById('r-time').textContent = `${data.record.ts} ／ 记录 #${data.record.seq}`;
+
+    const histWrap = document.getElementById('r-history-wrap');
+    const histBody = document.getElementById('r-history');
+    if (Array.isArray(data.history) && data.history.length) {
+      histWrap.classList.remove('hidden');
+      histBody.innerHTML = data.history.map(r => `
+        <tr>
+          <td>#${r.seq}</td><td>${esc(r.ts)}</td><td>${r.torque_nm}</td>
+          <td><span class="recipe-version-tag tag-sm">${esc(r.recipe_version_used)}</span></td>
+          <td>${verdictBadge(r.verdict)}</td><td>${esc(r.source)}</td>
+        </tr>`).join('');
+    } else {
+      histWrap.classList.add('hidden');
+    }
+  } catch (e) {
+    errEl.textContent = e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = '判定';
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,13 @@
+# strace 关键摘录（完整日志: strace-incident.log）
+## inotify_init1 / inotify_add_watch
+403   20:37:10.592194 inotify_init1(IN_NONBLOCK|IN_CLOEXEC) = 3<anon_inode:inotify>
+403   20:37:10.592375 inotify_add_watch(3<anon_inode:inotify>, "/tmp/torque-incident-strace1/inbox", IN_MODIFY|IN_CLOSE_WRITE|IN_MOVED_TO|IN_CREATE) = 1
+403   20:37:10.592494 inotify_add_watch(3<anon_inode:inotify>, "/tmp/torque-incident-strace1", IN_MODIFY|IN_CLOSE_WRITE|IN_MOVED_TO|IN_CREATE) = 2
+
+## IN_Q_OVERFLOW 事件（read 返回的 inotify_event）
+
+## 换版文件 rename
+403   20:37:13.847103 rename("/tmp/torque-incident-strace1/.recipes-publish.tmp", "/tmp/torque-incident-strace1/recipes.json") = 0
+
+## 日志大小/行数
+198 /workspace/evidence/runs/20261208-203710/strace-incident.log

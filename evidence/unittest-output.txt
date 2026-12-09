@@ -1,0 +1,22 @@
+test_pages_render (test_api.ApiTest.test_pages_render) ... ok
+test_publish_takes_effect_immediately_and_keeps_old (test_api.ApiTest.test_publish_takes_effect_immediately_and_keeps_old) ... ok
+test_recheck_uses_current_recipe_and_rejects_bad_input (test_api.ApiTest.test_recheck_uses_current_recipe_and_rejects_bad_input) ... ok
+test_records_api (test_api.ApiTest.test_records_api) ... ok
+test_review_api_flow_and_findings (test_api.ApiTest.test_review_api_flow_and_findings) ... ok
+test_review_pause_resume_endpoints (test_api.ApiTest.test_review_pause_resume_endpoints) ... ok
+test_overflow_constant_decodes (test_inotify.InotifyWatchTest.test_overflow_constant_decodes) ... ok
+test_receives_close_write_event (test_inotify.InotifyWatchTest.test_receives_close_write_event) ... ok
+test_duplicate_version_rejected (test_recipes.RecipeStoreTest.test_duplicate_version_rejected) ... ok
+test_invalid_limits_rejected (test_recipes.RecipeStoreTest.test_invalid_limits_rejected) ... ok
+test_publish_appends_and_persists_and_is_immediate (test_recipes.RecipeStoreTest.test_publish_appends_and_persists_and_is_immediate) ... ok
+test_publish_with_explicit_effective_at (test_recipes.RecipeStoreTest.test_publish_with_explicit_effective_at) ... ok
+test_timeline_selects_version_effective_at (test_recipes.RecipeStoreTest.test_timeline_selects_version_effective_at) ... ok
+test_idle_status_shape (test_review.ReviewManagerStateTest.test_idle_status_shape) ... ok
+test_pause_freezes_scan_but_inspection_ingest_works (test_review.ReviewSeedTest.test_pause_freezes_scan_but_inspection_ingest_works) ... ok
+test_records_appended_after_start_are_excluded (test_review.ReviewSeedTest.test_records_appended_after_start_are_excluded) ... ok
+test_review_finds_exactly_the_13_false_releases (test_review.ReviewSeedTest.test_review_finds_exactly_the_13_false_releases) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 8.287s
+
+OK

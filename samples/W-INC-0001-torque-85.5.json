@@ -1,0 +1,9 @@
+{
+  "workpiece_id": "W-INC-0001",
+  "measured_torque_nm": 85.5,
+  "torque_nm": 85.5,
+  "unit": "N·m",
+  "station": "TORQUE-STATION-01",
+  "measured_at": "2026-12-08T20:00:00+00:00",
+  "note": "inotify 溢出复现关键样例：按旧版 v1.0 [80,120] 合格，按换版后 v2.0 [90,110] 不合格"
+}

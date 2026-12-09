@@ -1,0 +1,8 @@
+{
+  "workpiece_id": "W-TQ-1202-02",
+  "torque_nm": 85.5,
+  "unit": "N·m",
+  "station": "TORQUE-STATION-02",
+  "measured_at": "2026-12-02T09:18:33+08:00",
+  "note": "种子事故记录中的漏放行工件：旧版 v1.0 限值 [80,120] 放行；v2.0 限值 [90,110] 应拦截"
+}

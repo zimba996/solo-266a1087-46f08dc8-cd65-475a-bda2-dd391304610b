@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}扭矩配方返检与复核{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark"> torque</span>
+    <div>
+      <h1>扭矩配方换版 · 返检与复核台</h1>
+      <p class="brand-sub">多版 JSON 配方 · 发布即生效 · 旧版与生效时刻留存 · inotify 检验原进程</p>
+    </div>
+  </div>
+  <nav class="nav">
+    <a href="{{ url_for('page_recheck') }}" class="{{ 'active' if active_page == 'recheck' else '' }}">返检判定</a>
+    <a href="{{ url_for('page_review') }}" class="{{ 'active' if active_page == 'review' else '' }}">复核名单</a>
+    <a href="{{ url_for('page_recipes') }}" class="{{ 'active' if active_page == 'recipes' else '' }}">配方版本</a>
+  </nav>
+</header>
+
+<main class="container">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <span>扭矩质量管理 demo · 数据目录 <code>data/</code>（recipes.json / records.jsonl / inbox/）</span>
+  <span id="clock" class="clock"></span>
+</footer>
+
+<script>
+  // 页脚时钟（仅展示浏览器时间，判定时间以后端为准）
+  (function () {
+    const el = document.getElementById('clock');
+    function tick() {
+      const d = new Date();
+      el.textContent = d.toLocaleString('zh-CN', { hour12: false });
+    }
+    tick(); setInterval(tick, 1000);
+  })();
+  async function api(path, options) {
+    const resp = await fetch(path, Object.assign({
+      headers: { 'Content-Type': 'application/json' }
+    }, options || {}));
+    let data = null;
+    try { data = await resp.json(); } catch (e) { /* non-json */ }
+    if (!resp.ok || (data && data.ok === false)) {
+      throw new Error((data && data.error) || ('HTTP ' + resp.status));
+    }
+    return data;
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+  function verdictBadge(v) {
+    if (v === 'PASS') return '<span class="badge badge-pass">合格 · PASS（放行）</span>';
+    if (v === 'FAIL') return '<span class="badge badge-fail">不合格 · FAIL（拦截）</span>';
+    return '<span class="badge">' + esc(v) + '</span>';
+  }
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

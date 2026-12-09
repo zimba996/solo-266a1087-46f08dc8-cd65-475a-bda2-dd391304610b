@@ -1,0 +1,13 @@
+.git
+.gitignore
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+evidence/runs/
+data/review_state.json
+data/inbox/*
+!data/inbox/.gitkeep
+README.md

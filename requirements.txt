@@ -1,0 +1,8 @@
+# 与本地实测环境（Python 3.11.2 / Debian 12）一致的锁定版本
+Flask==3.0.3
+Werkzeug==3.1.9
+Jinja2==3.1.6
+itsdangerous==2.2.0
+click==8.5.1
+MarkupSafe==3.0.4
+blinker==1.9.0

@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# 本地虚拟环境
+.venv/
+venv/
+
+# 运行期状态（种子数据 data/recipes.json 与 data/records.jsonl 入库作为本地样例）
+data/review_state.json
+data/inbox/*
+!data/inbox/.gitkeep
+
+# 复现/验证的原始运行产物（ curated 证据放在 evidence/ 根目录并入库）
+evidence/runs/
+/tmp/
+*.strace.log
+
+# OS / 编辑器
+.DS_Store
+.idea/
+.vscode/

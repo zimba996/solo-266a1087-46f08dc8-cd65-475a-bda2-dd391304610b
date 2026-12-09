@@ -1,0 +1,61 @@
+扭矩配方换版漏通知 —— inotify 队列溢出 / 误放行 复现证据（真实运行摘录）
+==============================================================================
+复现命令: bash scripts/reproduce_incident.sh /tmp/torque-incident-final
+运行时间: 2026-12-08 20:41 (UTC, 容器/主机时钟)  主机内核: Linux 6.8.0-151-generic x86_64
+strace: 6.1（无 root 环境下从 Debian 包解包到 /home/node/tools 本地运行，
+        带 LD_LIBRARY_PATH 加载 libunwind；ptrace 跟踪子进程成功）
+
+【证据 1】最小溢出探针：inotify 初始化与加监视（strace 原样输出）
+------------------------------------------------------------------------------
+580   20:41:53.707032 inotify_init1(0)  = 3
+580   20:41:53.707141 inotify_add_watch(3, "/tmp/torque-overflow-probe-548", IN_ACCESS|IN_MODIFY|IN_ATTRIB|IN_CLOSE_WRITE|IN_CLOSE_NOWRITE|IN_OPEN|IN_MOVED_FROM|IN_MOVED_TO|IN_CREATE) = 1
+
+【证据 2】队列溢出时 read() 返回的 IN_Q_OVERFLOW 事件（strace 原样输出行的尾部）
+------------------------------------------------------------------------------
+580   20:41:56.859847 read(3, "\1\0\0\0\0\1\0\0\0\0\0\0 \0\0\0probe-04095.json\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\1\0\0\0 \0\0\0\0\0\0\0 \0\0\0probe-04095.json\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\1\0\0\0\2\0\0\0\0\0\0\0 \0\0\0probe-04095.json\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\1\0\0\0\10\0\0\0\0\0\0\0 \0\0\0probe-04095.json\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\377\377\377\377\0@\0\0\0\0\0\0\0\0\0\0", 65536) = 208
+
+字节解读（struct inotify_event, 小端, 共 16 字节）:
+  \377\377\377\377            -> wd = -1（IN_Q_OVERFLOW 的固定 wd）
+  \0@\0\0  = 0x00004000       -> mask = IN_Q_OVERFLOW
+  随后 8 个 \0                 -> cookie=0, len=0（无文件名）
+探针程序自身解析输出:
+  [probe] inotify fd=3 watch wd=1 dir=/tmp/torque-overflow-probe-548
+  [probe] 已写入 7000 个样例文件（未读取队列）
+  [probe] 捕获 IN_Q_OVERFLOW 16 字节: ff ff ff ff 00 40 00 00 00 00 00 00 00 00 00 00
+  [probe] wd=-1 (ffffffff) mask=0x00004000 (00 40 00 00) => 真实队列溢出
+
+【证据 3】完整事故链场景（app.incident_repro，8500 个洪峰文件）的 strace 关键行
+------------------------------------------------------------------------------
+561   20:41:44.102111 inotify_init1(IN_NONBLOCK|IN_CLOEXEC) = 3<anon_inode:inotify>
+561   20:41:44.102579 inotify_add_watch(3<anon_inode:inotify>, "/tmp/torque-incident-final/inbox", IN_MODIFY|IN_CLOSE_WRITE|IN_MOVED_TO|IN_CREATE) = 1
+561   20:41:44.102899 inotify_add_watch(3<anon_inode:inotify>, "/tmp/torque-incident-final", IN_MODIFY|IN_CLOSE_WRITE|IN_MOVED_TO|IN_CREATE) = 2
+561   20:41:49.195591 rename("/tmp/torque-incident-final/.recipes-publish.tmp", "/tmp/torque-incident-final/recipes.json") = 0
+  # rename 即 v2.0 配方“发布即原子替换”的系统调用；该换版事件落在已溢出的队列中被丢弃
+
+【证据 4】被复现的“旧检验进程”应用日志（它自己解析 inotify 事件）
+------------------------------------------------------------------------------
+[driver] /proc/sys/fs/inotify/max_queued_events = 16384
+[publisher] 配方已发布 v2.0 [90.0, 110.0] 并原子替换 recipes.json @ 2026-12-09T04:41:49+08:00
+[driver] 洪峰结束：共 8500 个文件，估算产生 ~25510 个事件 (队列上限 16384)
+[watcher] !!! 收到 IN_Q_OVERFLOW (mask=0x4000 wd=-1)，内核已丢弃部分事件；累计溢出事件 1
+[old-daemon] 判定 W-INC-0001 torque=85.5 实际使用版号=v1.0 限值[80.0,120.0] -> PASS
+  "kernel_max_queued_events": 16384,
+[incident-repro] RESULT=PASS
+
+【证据 5】结构化结论 summary.json（完整文件见 evidence/incident-repro-summary.json）
+------------------------------------------------------------------------------
+  generated_burst_files: 8500
+  estimated_inotify_events: 25510
+  kernel_max_queued_events: 16384
+  watcher_events_received: 16392
+  inotify_overflow_events: 1
+  recipe_reloads_total: 0
+  recipe_v2_reload_count: 0
+  recipe_version_in_memory_at_end: v1.0
+  false_release: workpiece=W-INC-0001 torque=85.5
+    实际版号=v1.0 判定=PASS 限值[80.0,120.0]
+    应使用版号=v2.0 应判定=FAIL 限值[90.0,110.0] is_false_release=True
+  conclusion: REPRODUCED: inotify 队列溢出导致 v2 换版通知事件丢失，旧进程仍按 v1.0 [80,120] 将 85.5 N·m 判为 PASS（误放行）；按应生效的 v2.0 [90,110] 该工件应判 FAIL。
+
+复现判定: PASS —— 真实 inotify 队列溢出（内核 IN_Q_OVERFLOW）→ v2 换版通知事件丢失
+          → 旧进程内存中始终为 v1.0 → 85.5 N·m 被误判 PASS；按 v2.0 [90,110] 应 FAIL。

@@ -1,0 +1,17 @@
+# strace 关键摘录（完整日志: strace-incident.log）
+## inotify_init1 / inotify_add_watch
+561   20:41:44.102111 inotify_init1(IN_NONBLOCK|IN_CLOEXEC) = 3<anon_inode:inotify>
+561   20:41:44.102579 inotify_add_watch(3<anon_inode:inotify>, "/tmp/torque-incident-final/inbox", IN_MODIFY|IN_CLOSE_WRITE|IN_MOVED_TO|IN_CREATE) = 1
+561   20:41:44.102899 inotify_add_watch(3<anon_inode:inotify>, "/tmp/torque-incident-final", IN_MODIFY|IN_CLOSE_WRITE|IN_MOVED_TO|IN_CREATE) = 2
+
+## 换版文件 rename（v2 发布原子替换）
+561   20:41:49.195591 rename("/tmp/torque-incident-final/.recipes-publish.tmp", "/tmp/torque-incident-final/recipes.json") = 0
+
+## 洪峰事件流（read inotify fd 的原始 inotify_event 字节）
+561   20:41:44.102111 inotify_init1(IN_NONBLOCK|IN_CLOEXEC) = 3<anon_inode:inotify>
+561   20:41:44.102579 inotify_add_watch(3<anon_inode:inotify>, "/tmp/torque-incident-final/inbox", IN_MODIFY|IN_CLOSE_WRITE|IN_MOVED_TO|IN_CREATE) = 1
+561   20:41:44.102899 inotify_add_watch(3<anon_inode:inotify>, "/tmp/torque-incident-final", IN_MODIFY|IN_CLOSE_WRITE|IN_MOVED_TO|IN_CREATE) = 2
+563   20:41:44.609987 read(3<anon_inode:inotify>, "\1\0\0\0\0\1\0\0\0\0\0\0 \0\0\0burst-00000.json\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", 65536) = 48
+
+## 日志大小/行数
+198 /workspace/evidence/runs/20261208-204143/strace-incident.log

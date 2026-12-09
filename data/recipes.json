@@ -1,0 +1,27 @@
+{
+  "recipe_id": "torque-main",
+  "name": "主轴扭矩配方",
+  "updated_at": "2026-12-09T04:43:51+08:00",
+  "versions": [
+    {
+      "recipe_id": "torque-main",
+      "version": "v1.0",
+      "published_at": "2026-11-01T08:00:00+08:00",
+      "effective_at": "2026-11-01T08:00:00+08:00",
+      "min_nm": 80.0,
+      "max_nm": 120.0,
+      "target_nm": 100.0,
+      "note": "初代主轴扭矩配方，宽松公差 ±20 N·m"
+    },
+    {
+      "recipe_id": "torque-main",
+      "version": "v2.0",
+      "published_at": "2026-12-01T08:00:00+08:00",
+      "effective_at": "2026-12-01T08:00:00+08:00",
+      "min_nm": 90.0,
+      "max_nm": 110.0,
+      "target_nm": 100.0,
+      "note": "工艺换版收紧为 ±10 N·m；发布通知在扭矩样例洪峰中因 inotify 队列溢出丢失，旧守护进程仍按 v1.0 判定"
+    }
+  ]
+}

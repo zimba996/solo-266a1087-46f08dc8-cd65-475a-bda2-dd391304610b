@@ -1,0 +1,10 @@
+{
+  "recipe_id": "torque-main",
+  "version": "v1.0",
+  "published_at": "2026-11-01T08:00:00+08:00",
+  "effective_at": "2026-11-01T08:00:00+08:00",
+  "min_nm": 80.0,
+  "max_nm": 120.0,
+  "target_nm": 100.0,
+  "note": "初代主轴扭矩配方，宽松公差 ±20 N·m"
+}

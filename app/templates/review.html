@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block title %}复核名单 · 扭矩配方{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h2>漏放行复核（在检验原进程内运行）</h2>
+  <p>值班员在本页启动复核：扫描线程运行在持有 inotify 监听器的<strong>同一进程</strong>中。
+     复核只覆盖<strong>启动时刻之前已放行（PASS）</strong>的工件；每条记录按其<strong>原判定时刻生效的配方</strong>重判，
+     仅列出“当时本应不合格”的工件，并附实际版号与应使用版号。
+     复核可暂停，暂停期间收件验件照常进行。</p>
+</section>
+
+<div class="card review-console">
+  <div class="console-row">
+    <div class="status-block">
+      <span class="status-label">本轮状态</span>
+      <span id="rv-status" class="status-pill status-idle">未启动</span>
+      <span id="rv-round" class="muted"></span>
+    </div>
+    <div class="console-actions">
+      <button class="btn btn-primary" id="btn-start">启动复核</button>
+      <button class="btn btn-warn" id="btn-pause" disabled>暂停</button>
+      <button class="btn btn-ok" id="btn-resume" disabled>继续</button>
+    </div>
+  </div>
+  <dl class="console-meta">
+    <div><dt>启动时刻</dt><dd id="rv-started">—</dd></div>
+    <div><dt>截止记录</dt><dd id="rv-cutoff">—</dd></div>
+    <div><dt>完成时刻</dt><dd id="rv-finished">—</dd></div>
+    <div><dt>错误</dt><dd id="rv-error" class="error-text">—</dd></div>
+  </dl>
+  <div class="progress-wrap">
+    <div class="progress-bar"><div id="rv-progress" class="progress-inner" style="width:0%"></div></div>
+    <span id="rv-progress-text" class="muted">0 / 0</span>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card stat-highlight">
+    <div class="stat-value" id="stat-read">0</div>
+    <div class="stat-label">本轮读取的完整历史判定记录（条）</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value" id="stat-released">0</div>
+    <div class="stat-label">启动前已放行记录</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value" id="stat-evaluated">0</div>
+    <div class="stat-label">已按当时配方比对</div>
+  </div>
+  <div class="stat-card stat-danger">
+    <div class="stat-value" id="stat-findings">0</div>
+    <div class="stat-label">应不合格 · 漏放行名单</div>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <h3>复核名单（按各自原判定时生效的配方本应不合格）</h3>
+    <button class="btn btn-ghost btn-sm" id="btn-refresh">刷新</button>
+  </div>
+  <div class="table-wrap">
+    <table class="table table-findings">
+      <thead>
+        <tr>
+          <th>#</th><th>工件号</th><th>原判定时刻</th><th>实测扭矩<br>(N·m)</th>
+          <th>实际版号<br>（当时误用）</th><th>应使用版号<br>（判定时刻生效）</th>
+          <th>实际限值</th><th>应使用限值</th><th>偏差</th><th>应判定</th>
+        </tr>
+      </thead>
+      <tbody id="findings-body">
+        <tr><td colspan="10" class="empty">尚未启动复核。点击“启动复核”后，这里会列出漏放行工件。</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h3>最近历史判定记录（JSONL 完整记录）</h3>
+    <span class="muted" id="records-meta"></span>
+  </div>
+  <div class="table-wrap">
+    <table class="table table-sm">
+      <thead><tr><th>seq</th><th>判定时刻</th><th>工件号</th><th>扭矩</th><th>实际版号</th><th>限值</th><th>判定</th><th>来源</th></tr></thead>
+      <tbody id="records-body"><tr><td colspan="8" class="empty">加载中…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let pollTimer = null;
+
+const $ = id => document.getElementById(id);
+
+function setStatusPill(status) {
+  const el = $('rv-status');
+  const map = {
+    idle: ['未启动', 'status-idle'],
+    running: ['复核进行中', 'status-running'],
+    paused: ['已暂停（验件照常）', 'status-paused'],
+    done: ['本轮复核完成', 'status-done'],
+    error: ['复核出错', 'status-error']
+  };
+  const [text, cls] = map[status] || [status, 'status-idle'];
+  el.textContent = text;
+  el.className = 'status-pill ' + cls;
+}
+
+function renderReview(r) {
+  if (!r) return;
+  setStatusPill(r.status);
+  $('rv-round').textContent = r.round ? `第 ${r.round} 轮` : '';
+  $('rv-started').textContent = r.started_at || '—';
+  $('rv-finished').textContent = r.finished_at || '—';
+  $('rv-cutoff').textContent = r.cutoff_seq
+    ? `seq ≤ ${r.cutoff_seq} （截至 ${r.cutoff_at}）` : '—';
+  $('rv-error').textContent = r.error || '—';
+
+  $('stat-read').textContent = r.complete_records_read || 0;
+  $('stat-released').textContent = r.released_before_cutoff || 0;
+  $('stat-evaluated').textContent = r.evaluated || 0;
+  $('stat-findings').textContent = r.finding_count || 0;
+
+  const total = r.candidate_total || 0;
+  const done = r.evaluated || 0;
+  const pct = total ? Math.round(done * 100 / total) : (r.status === 'done' ? 100 : 0);
+  $('rv-progress').style.width = pct + '%';
+  $('rv-progress-text').textContent = `${done} / ${total} 条已放行记录比对（${pct}%）`;
+
+  $('btn-start').disabled = (r.status === 'running' || r.status === 'paused');
+  $('btn-pause').disabled = (r.status !== 'running');
+  $('btn-resume').disabled = (r.status !== 'paused');
+
+  const body = $('findings-body');
+  const findings = r.findings || [];
+  if (!findings.length) {
+    const msg = r.status === 'idle'
+      ? '尚未启动复核。点击“启动复核”后，这里会列出漏放行工件。'
+      : (r.status === 'done' ? '本轮复核未发现“原放行但按当时配方应不合格”的工件。'
+                            : '复核进行中，暂无命中…');
+    body.innerHTML = `<tr><td colspan="10" class="empty">${esc(msg)}</td></tr>`;
+  } else {
+    body.innerHTML = findings.map((f, i) => `
+      <tr class="finding-row">
+        <td>${i + 1}</td>
+        <td class="mono strong">${esc(f.workpiece_id)}</td>
+        <td class="mono">${esc(f.record_ts)}</td>
+        <td class="num">${f.torque_nm}</td>
+        <td><span class="recipe-version-tag tag-old">${esc(f.actual_version)}</span></td>
+        <td><span class="recipe-version-tag tag-new">${esc(f.should_version)}</span>
+            <div class="muted tiny">${esc(f.should_effective_at)} 生效</div></td>
+        <td class="mono tiny">[${f.actual_limits.min_nm ?? '?'}, ${f.actual_limits.max_nm ?? '?'}]</td>
+        <td class="mono tiny">[${f.should_limits.min_nm}, ${f.should_limits.max_nm}]</td>
+        <td class="num error-text">${esc(f.deviation_direction)} ${f.deviation_nm}</td>
+        <td>${verdictBadge('FAIL')}</td>
+      </tr>`).join('');
+  }
+}
+
+async function refreshStatus() {
+  try {
+    const data = await api('/api/review/status');
+    renderReview(data.review);
+    const st = data.review.status;
+    if (st === 'running' || st === 'paused') {
+      if (!pollTimer) pollTimer = setInterval(refreshStatus, 1000);
+    } else if (pollTimer) {
+      clearInterval(pollTimer); pollTimer = null;
+    }
+  } catch (e) { /* 轮询容错 */ }
+}
+
+async function loadRecords() {
+  try {
+    const data = await api('/api/records?limit=30');
+    $('records-meta').textContent = `完整记录 ${data.complete_records} 条`;
+    $('records-body').innerHTML = data.records.map(r => `
+      <tr>
+        <td>#${r.seq}</td><td class="mono tiny">${esc(r.ts)}</td>
+        <td class="mono">${esc(r.workpiece_id)}</td><td class="num">${r.torque_nm}</td>
+        <td><span class="recipe-version-tag tag-sm">${esc(r.recipe_version_used)}</span></td>
+        <td class="mono tiny">[${r.limits.min_nm ?? '?'},${r.limits.max_nm ?? '?'}]</td>
+        <td>${verdictBadge(r.verdict)}</td><td class="tiny">${esc(r.source)}</td>
+      </tr>`).join('');
+  } catch (e) {
+    $('records-body').innerHTML = `<tr><td colspan="8" class="empty">记录加载失败：${esc(e.message)}</td></tr>`;
+  }
+}
+
+async function action(path) {
+  try {
+    const data = await api(path, { method: 'POST' });
+    renderReview(data.review);
+    await refreshStatus();
+    await loadRecords();
+  } catch (e) {
+    alert('操作失败：' + e.message);
+  }
+}
+
+$('btn-start').addEventListener('click', () => action('/api/review/start'));
+$('btn-pause').addEventListener('click', () => action('/api/review/pause'));
+$('btn-resume').addEventListener('click', () => action('/api/review/resume'));
+$('btn-refresh').addEventListener('click', () => { refreshStatus(); loadRecords(); });
+
+refreshStatus();
+loadRecords();
+setInterval(loadRecords, 5000);
+</script>
+{% endblock %}

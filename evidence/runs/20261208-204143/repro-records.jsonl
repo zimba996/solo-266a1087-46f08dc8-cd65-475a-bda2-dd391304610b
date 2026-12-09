@@ -1,0 +1,1 @@
+{"seq": 1, "ts": "2026-12-09T04:41:52+08:00", "workpiece_id": "W-INC-0001", "torque_nm": 85.5, "recipe_id": "torque-main", "recipe_version_used": "v1.0", "limits": {"min_nm": 80.0, "max_nm": 120.0, "unit": "N·m"}, "verdict": "PASS", "released": true, "source": "inotify-repro-old-daemon", "event_file": "W-INC-0001.json"}

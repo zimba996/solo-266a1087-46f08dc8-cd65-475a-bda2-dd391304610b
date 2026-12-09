@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}配方版本 · 扭矩{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h2>多版 JSON 配方与发布</h2>
+  <p>配方保存在 <code>data/recipes.json</code>，每个版本保留<strong>发布时刻</strong>与<strong>生效时刻</strong>。
+     发布新版本后进程内立即生效（无需重启、不依赖文件事件通知）；旧版本永久保留，
+     复核按每条历史记录的判定时刻选择当时生效的版号。</p>
+</section>
+
+<div class="grid-two">
+  <div class="card">
+    <h3>发布新版本</h3>
+    <form id="publish-form" class="form">
+      <label>新版本号
+        <input type="text" id="p-version" required placeholder="例如 v3.0" autocomplete="off">
+      </label>
+      <div class="form-row">
+        <label>下限 (N·m)
+          <input type="number" id="p-min" step="0.1" required placeholder="95.0">
+        </label>
+        <label>上限 (N·m)
+          <input type="number" id="p-max" step="0.1" required placeholder="105.0">
+        </label>
+      </div>
+      <label>目标扭矩（可选）
+        <input type="number" id="p-target" step="0.1" placeholder="100.0">
+      </label>
+      <label>生效时刻（留空 = 发布即生效）
+        <input type="datetime-local" id="p-effective" step="1">
+      </label>
+      <label>备注
+        <input type="text" id="p-note" placeholder="例如：进一步收紧至 ±5 N·m">
+      </label>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="publish-btn">发布并立即生效</button>
+      </div>
+      <p class="hint" id="publish-error" role="alert"></p>
+      <p class="hint success-text hidden" id="publish-ok"></p>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>版本时间线</h3>
+    <div id="recipe-timeline" class="timeline">加载中…</div>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <h3>recipes.json 原始内容</h3>
+    <a class="btn btn-ghost btn-sm" href="/api/recipes" target="_blank">查看 API JSON</a>
+  </div>
+  <pre id="recipe-raw" class="raw-json">加载中…</pre>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadTimeline() {
+  const data = await api('/api/recipes');
+  const tl = document.getElementById('recipe-timeline');
+  tl.innerHTML = data.versions.slice().reverse().map(v => {
+    const isCurrent = v.version === data.current_version;
+    return `
+      <div class="timeline-item ${isCurrent ? 'is-current' : ''}">
+        <div class="timeline-dot"></div>
+        <div class="timeline-body">
+          <div class="timeline-title">
+            <span class="recipe-version-tag ${isCurrent ? 'tag-new' : 'tag-old'}">${esc(v.version)}</span>
+            ${isCurrent ? '<span class="badge badge-pass">当前生效</span>' : '<span class="muted">历史版本（保留）</span>'}
+          </div>
+          <table class="table table-sm recipe-meta">
+            <tr><th>限值</th><td>[${v.min_nm}, ${v.max_nm}] N·m${v.target_nm != null ? ` · 目标 ${v.target_nm}` : ''}</td></tr>
+            <tr><th>发布时刻</th><td class="mono">${esc(v.published_at)}</td></tr>
+            <tr><th>生效时刻</th><td class="mono">${esc(v.effective_at)}</td></tr>
+            <tr><th>备注</th><td>${esc(v.note || '—')}</td></tr>
+          </table>
+        </div>
+      </div>`;
+  }).join('');
+  document.getElementById('recipe-raw').textContent = JSON.stringify(data, null, 2);
+}
+
+document.getElementById('publish-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const errEl = document.getElementById('publish-error');
+  const okEl = document.getElementById('publish-ok');
+  errEl.textContent = ''; okEl.classList.add('hidden');
+  const eff = document.getElementById('p-effective').value;
+  const payload = {
+    version: document.getElementById('p-version').value.trim(),
+    min_nm: Number(document.getElementById('p-min').value),
+    max_nm: Number(document.getElementById('p-max').value),
+    target_nm: document.getElementById('p-target').value === '' ? null : Number(document.getElementById('p-target').value),
+    effective_at: eff ? new Date(eff).toISOString() : null,
+    note: document.getElementById('p-note').value
+  };
+  const btn = document.getElementById('publish-btn');
+  btn.disabled = true; btn.textContent = '发布中…';
+  try {
+    const data = await api('/api/recipes/publish', { method: 'POST', body: JSON.stringify(payload) });
+    okEl.textContent = `已发布 ${data.published.version}，并自 ${data.published.effective_at} 起生效；旧版本已保留。`;
+    okEl.classList.remove('hidden');
+    document.getElementById('publish-form').reset();
+    await loadTimeline();
+  } catch (e) {
+    errEl.textContent = e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = '发布并立即生效';
+  }
+});
+
+loadTimeline();
+</script>
+{% endblock %}

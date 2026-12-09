@@ -1,0 +1,8 @@
+{
+  "workpiece_id": "W-TQ-1206-02",
+  "torque_nm": 89.9,
+  "unit": "N·m",
+  "station": "TORQUE-STATION-02",
+  "measured_at": "2026-12-06T09:47:12+08:00",
+  "note": "边界样例：比 v2.0 下限 90.0 低 0.1 N·m"
+}
